@@ -3,13 +3,17 @@
   const { list: FORMULAS, byId, solveFor, parse, norm } = window.FIN;
   const $ = s => document.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
   const fx = $('#fx'), res = $('#res'), out = $('#res output'), more = $('#more'), btns = $('#btns');
-  const SHORT = { lump: 'PV / FV', stream: 'Cash flows, NPV', perp: 'Perpetuity', gperp: 'Growing perpetuity', apv: 'Annuity PV', afv: 'Annuity FV', adue: 'Annuity due', gann: 'Growing annuity', pmt: 'Loan payment', ipay: 'Interest payment', ppay: 'Principal payment', save: 'Savings plan', tvm: 'TVM',
-    ear: 'APR → EAR', eqr: 'Rate per period', loan: 'Loan with APR', bal: 'Loan balance', goal: 'Savings goal', real: 'Real rate', term: 'Yield curve PV', cpn: 'Coupon', zero: 'Zero-coupon bond', bond: 'Coupon bond', dbond: 'Price change', spread: 'Credit spread', bzero: 'Bond from zeros',
+  const SHORT = { per: 'Periodic rate', ear: 'EAR', eqr: 'Equivalent rate', apr: 'APR from EAR',
+    pv: 'Present value', lump: 'Future value', apv: 'Annuity PV', afv: 'Annuity FV', perp: 'Perpetuity', gperp: 'Growing perpetuity', adue: 'Annuity due', gann: 'Growing annuity', save: 'Savings plan', goal: 'Savings goal', tvm: 'TVM',
+    pmt: 'Loan payment', ipay: 'Interest payment', ppay: 'Principal payment', rbal: 'Remaining balance', ptot: 'Total principal', itot: 'Total interest', loan: 'Loan with APR', bal: 'Balance with APR',
+    real: 'Real rate', nomi: 'Nominal rate', infl: 'Inflation rate', term: 'PV, different rates', npv: 'NPV', ror: 'Rate of return', stream: 'Cash flows, NPV',
+    cpn: 'Coupon', zero: 'Zero-coupon bond', bond: 'Coupon bond', dbond: 'Price change', spread: 'Credit spread', bzero: 'Bond from zeros',
     st1: 'One-year price', tr: 'Total return', gordon: 'Dividend growth', ddm: 'Dividends by year', ddmg: 'Dividends + growth', two: 'Two growth rates', grow: 'Growth rate g', cut: 'Payout vs growth', payout: 'Total payout' };
-  const CATS = [[4, 'Платежи'], [5, 'Ставки'], [6, 'Облигации'], [7, 'Акции']];
+  const CATS = [[1, 'Ставки'], [2, 'PV и FV'], [3, 'Кредиты'], [4, 'Инфляция'], [5, 'NPV'], [6, 'Облигации'], [7, 'Акции'], [0, 'Обычный']];
+  const COMP = [['Annually', 1], ['Semiannually', 2], ['Quarterly', 4], ['Monthly', 12], ['Biweekly', 26], ['Daily', 365]];
 
   // ── Память
-  let db = { id: 'apv', cat: 4, s: {}, plain: '', tape: [], ans: null };
+  let db = { id: 'apv', cat: 2, s: {}, plain: '', tape: [], ans: null };
   try { db = Object.assign(db, JSON.parse(localStorage.getItem('fincalc3') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('fincalc3', JSON.stringify(db)); } catch (e) {} };
 
@@ -74,11 +78,12 @@
     const x0 = fx.scrollLeft; fx.style.fontSize = '';
     fx.innerHTML = '<math displaystyle="true">' + f.tex(v, st.L && st.L.map((row, i) => row.map((_, j) => `L${i}_${j}`))) + '</math>';
     const m = fx.firstChild, w = m.getBoundingClientRect().width; m.style.fontSize = '';
-    if (w > fx.clientWidth) m.style.fontSize = Math.max(19, 2 * Math.floor(parseFloat(getComputedStyle(m).fontSize) * fx.clientWidth / w * .49)) + 'px';
+    if (w > fx.clientWidth) m.style.fontSize = Math.max(17, 2 * Math.floor(parseFloat(getComputedStyle(m).fontSize) * fx.clientWidth / w * .49)) + 'px';
     fx.scrollLeft = x0; const a = fx.querySelector('.on');
     if (a) { const b = a.getBoundingClientRect(), c = fx.getBoundingClientRect(); if (b.right > c.right) fx.scrollLeft += b.right - c.right + 24; else if (b.left < c.left) fx.scrollLeft -= c.left - b.left + 24; }
     more.innerHTML = f.vars.filter(q => !seen.has(q.k)).map(q => `<button class="slot${q.k === on ? ' on' : ''}" data-k="${q.k}">${html(q.sym)}${st.v[q.k] ? ' = ' + pretty(st.v[q.k]) : ''}</button>`).join('')
-      + (st.L ? `<button class="step" data-n="1">+ ${f.list.unit.toLowerCase()}</button>${st.L.length > 1 ? `<button class="step" data-n="-1">− ${f.list.unit.toLowerCase()}</button>` : ''}` : '');
+      + (st.L ? `<button class="step" data-n="1">+ ${f.list.unit.toLowerCase()}</button>${st.L.length > 1 ? `<button class="step" data-n="-1">− ${f.list.unit.toLowerCase()}</button>` : ''}` : '')
+      + (info(on).unit === 'm' ? COMP.map(c => `<button class="comp" data-m="${c[1]}" aria-pressed="${get(on) === String(c[1])}">${c[0]} <b>${c[1]}</b></button>`).join('') : '');
     const i = info(on); const cur = get(on), pv = i.unit === '%' ? read(cur) : NaN;
     $('#hint').innerHTML = `<b>${html(i.sym)}${cur ? ' = ' + pretty(cur) : ''}</b> ${i.label[0].toLowerCase() + i.label.slice(1)}${i.unit !== '%' ? '' : isFinite(pv) ? `, это ${show(pv, '%')}` : ', 8% пишите как 0.08'}`;
     res.classList.toggle('off', !last);
@@ -140,7 +145,7 @@
     $$('.slot', fx).forEach(s => { const b = s.getBoundingClientRect(), x = Math.max(b.left - e.clientX, 0, e.clientX - b.right), y = Math.max(b.top - e.clientY, 0, e.clientY - b.bottom), q = Math.hypot(x, y); if (q < d) { d = q; best = s; } });
     if (best && d < 40) pick(best.dataset.k);
   };
-  more.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) return pick(b.dataset.k); if (+b.dataset.n > 0) { st.L.push(st.L[0].map(() => '')); pick(`L${st.L.length - 1}_0`); } else { st.L.pop(); const c = cell(on); pick(c && c[0] >= st.L.length ? 'L0_0' : on); } };
+  more.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) return pick(b.dataset.k); if (b.dataset.m) { set(on, b.dataset.m); return pick(on); } if (+b.dataset.n > 0) { st.L.push(st.L[0].map(() => '')); pick(`L${st.L.length - 1}_0`); } else { st.L.pop(); const c = cell(on); pick(c && c[0] >= st.L.length ? 'L0_0' : on); } };
   $('#ex').onclick = e => { const b = e.target.closest('.tape'); if (b) { db.plain = fresh ? b.dataset.v : db.plain + b.dataset.v; fresh = false; draw(); } };
   let tt; const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1300); };
   res.onclick = () => { const s = res.value; if (s && navigator.clipboard) navigator.clipboard.writeText(s).then(() => toast('Скопировано: ' + s), () => toast('Не удалось скопировать')); };
@@ -156,12 +161,13 @@
   }
   function cats() {
     $('#cats').innerHTML = CATS.map(c => `<button data-c="${c[0]}" aria-pressed="${c[0] === db.cat}">${c[1]}</button>`).join('');
-    btns.innerHTML = '<button data-id="calc">Без формулы</button>' + FORMULAS.filter(q => q.ch === db.cat).map(q => `<button data-id="${q.id}">${SHORT[q.id]}</button>`).join(''); btns.scrollLeft = 0;
+    btns.innerHTML = FORMULAS.filter(q => q.ch === db.cat).map(q => `<button data-id="${q.id}">${SHORT[q.id]}</button>`).join(''); btns.scrollLeft = 0;
     $$('button', btns).forEach(b => b.setAttribute('aria-pressed', b.dataset.id === db.id));
+    const a = $$('[aria-pressed=true]', btns)[0]; if (a) btns.scrollLeft = a.offsetLeft - btns.offsetLeft - btns.clientWidth / 2 + a.offsetWidth / 2;
   }
-  $('#cats').onclick = e => { const b = e.target.closest('button'); if (b) { db.cat = +b.dataset.c; cats(); save(); } };
+  $('#cats').onclick = e => { const b = e.target.closest('button'); if (b) { db.cat = +b.dataset.c; if (!db.cat) open('calc'); cats(); save(); } };
   btns.onclick = e => { const b = e.target.closest('button'); if (b) open(b.dataset.id); };
-  function route() { const h = location.hash.slice(1), id = h === 'calc' || byId[h] ? h : db.id; if (byId[id]) db.cat = byId[id].ch; cats(); open(id); }
+  function route() { const h = location.hash.slice(1), id = h === 'calc' || byId[h] ? h : db.id; db.cat = byId[id] ? byId[id].ch : 0; cats(); open(id); }
   addEventListener('hashchange', route); addEventListener('resize', draw); route();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
