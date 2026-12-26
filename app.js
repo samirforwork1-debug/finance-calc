@@ -10,8 +10,8 @@
 
   // ── Память
   let db = { id: 'apv', cat: 4, s: {}, plain: '', tape: [], ans: null };
-  try { db = Object.assign(db, JSON.parse(localStorage.getItem('fincalc2') || '{}')); } catch (e) {}
-  const save = () => { try { localStorage.setItem('fincalc2', JSON.stringify(db)); } catch (e) {} };
+  try { db = Object.assign(db, JSON.parse(localStorage.getItem('fincalc3') || '{}')); } catch (e) {}
+  const save = () => { try { localStorage.setItem('fincalc3', JSON.stringify(db)); } catch (e) {} };
 
   // ── Числа
   const nf = (a, b) => new Intl.NumberFormat('en-US', { minimumFractionDigits: a, maximumFractionDigits: b });
@@ -26,7 +26,7 @@
   }
   const raw = v => String(Number(v.toPrecision(12)));
   const pretty = s => /^\d+(\.\d*)?$/.test(s) ? s.replace(/^\d+/, d => d.replace(/\B(?=(\d{3})+$)/g, ',')) : s.replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷').replace(/</g, '');
-  const read = (s, u) => { const v = parse(s.replace(/%$/, '')); return u === '%' ? v / 100 : v; };
+  const read = s => parse(s); // ставки вводятся долей: 0.08
   const html = s => s.split('_').map((p, i) => i ? `<sub>${p}</sub>` : p).join('');
   const math = s => { const [a, b] = s.split('_'); return b ? `<msub><mi>${a}</mi><mi>${b}</mi></msub>` : `<mi>${a}</mi>`; };
 
@@ -56,7 +56,7 @@
   // ── Экран
   function slot(k) {
     const s = get(k), i = info(k), a = k === on;
-    const txt = s === '' ? math(i.sym) : `<mtext>${/[-+*/^×÷−]/.test(s) ? '(' + pretty(s) + ')' : pretty(s)}${i.unit === '%' ? '%' : ''}</mtext>`;
+    const txt = s === '' ? math(i.sym) : `<mtext>${/[-+*/^×÷−]/.test(s) ? '(' + pretty(s) + ')' : pretty(s)}</mtext>`;
     return `<mrow class="slot${s ? ' fill' : ''}${a ? ' on' : ''}${!s && last && last.k === k ? ' found' : ''}" data-k="${k}"><mspace width=".1em"/>${txt}${a ? '<mtext class="caret">|</mtext>' : ''}<mspace width=".1em"/></mrow>`;
   }
   function draw() {
@@ -77,11 +77,12 @@
     if (w > fx.clientWidth) m.style.fontSize = Math.max(19, 2 * Math.floor(parseFloat(getComputedStyle(m).fontSize) * fx.clientWidth / w * .49)) + 'px';
     fx.scrollLeft = x0; const a = fx.querySelector('.on');
     if (a) { const b = a.getBoundingClientRect(), c = fx.getBoundingClientRect(); if (b.right > c.right) fx.scrollLeft += b.right - c.right + 24; else if (b.left < c.left) fx.scrollLeft -= c.left - b.left + 24; }
-    more.innerHTML = f.vars.filter(q => !seen.has(q.k)).map(q => `<button class="slot${q.k === on ? ' on' : ''}" data-k="${q.k}">${html(q.sym)}${st.v[q.k] ? ' = ' + pretty(st.v[q.k]) + (q.unit === '%' ? '%' : '') : ''}</button>`).join('')
+    more.innerHTML = f.vars.filter(q => !seen.has(q.k)).map(q => `<button class="slot${q.k === on ? ' on' : ''}" data-k="${q.k}">${html(q.sym)}${st.v[q.k] ? ' = ' + pretty(st.v[q.k]) : ''}</button>`).join('')
       + (st.L ? `<button class="step" data-n="1">+ ${f.list.unit.toLowerCase()}</button>${st.L.length > 1 ? `<button class="step" data-n="-1">− ${f.list.unit.toLowerCase()}</button>` : ''}` : '');
-    const i = info(on); $('#hint').innerHTML = `${html(i.sym)}: ${i.label[0].toLowerCase() + i.label.slice(1)}${i.unit === '%' ? ', в процентах' : ''}`;
+    const i = info(on); const cur = get(on), pv = i.unit === '%' ? read(cur) : NaN;
+    $('#hint').innerHTML = `<b>${html(i.sym)}${cur ? ' = ' + pretty(cur) : ''}</b> ${i.label[0].toLowerCase() + i.label.slice(1)}${i.unit !== '%' ? '' : isFinite(pv) ? `, это ${show(pv, '%')}` : ', 8% пишите как 0.08'}`;
     res.classList.toggle('off', !last);
-    if (last) { out.innerHTML = html(V(r.k).sym) + ' = ' + show(r.r, last.u); res.value = last.u === '%' ? N6.format(r.r * 100) + '%' : raw(+r.r.toFixed(6)); } else { out.innerHTML = r.msg; res.value = ''; }
+    if (last) { out.innerHTML = html(V(r.k).sym) + ' = ' + (last.u === '%' ? `${minus(N6.format(r.r))} <small>${show(r.r, '%')}</small>` : show(r.r, last.u)); res.value = raw(+r.r.toFixed(last.u === '%' ? 8 : 6)); } else { out.innerHTML = r.msg; res.value = ''; }
     const open = ex.querySelector('details[open]');
     ex.innerHTML = last && f.extra ? f.extra(r.x, r.L).filter(e => e[2] === 't' || isFinite(e[1])).map(e => `<div class="ex"><span>${e[0]}</span><span>${show(e[1], e[2])}</span></div>`).join('') : '';
     if (last && f.table) {
@@ -103,19 +104,21 @@
   function press(k) {
     if (k === 'go') { if (f) return next(); const v = parse(db.plain); if (!isFinite(v)) return; if (!/^-?[\d.]+$/.test(db.plain)) { db.tape = [...db.tape, [db.plain, v]].slice(-50); db.ans = { v, u: '' }; } db.plain = raw(v); fresh = true; keys(); return draw(); }
     let s = get(on) || '';
-    if (k === 'del') s = fresh && f ? '' : s.slice(0, -1);
+    if (k === 'ac') s = '';
+    else if (k === 'del') s = fresh && f ? '' : s.slice(0, -1);
     else if (k === 'neg') s = s[0] === '-' ? s.slice(1) : '-' + s;
     else {
-      if (k === 'ans') { if (!db.ans) return; k = raw(f && info(on).unit === '%' && db.ans.u === '%' ? db.ans.v * 100 : db.ans.v); }
+      if (k === 'ans') { if (!db.ans) return; k = raw(db.ans.v); }
       s = fresh && !/^[-+*/^]$/.test(k) ? k : s + k;
     }
     fresh = false; set(on, s); draw();
   }
   function keys() {
     const k = (t, d = t, c = '', l = t) => `<button class="k ${c}" tabindex="-1" data-k="${d}" aria-label="${l}">${t}</button>`;
-    $('#pad').innerHTML = k('(', '(', 's') + k(')', ')', 's') + k('<span>x<sup>y</sup></span>', '^', 's', 'степень') + k('−/+', 'neg', 's', 'сменить знак') + k('Ans', 'ans', 's', 'прошлый ответ')
-      + k(7) + k(8) + k(9) + k('÷', '/', 'op', 'разделить') + k(4) + k(5) + k(6) + k('×', '*', 'op', 'умножить') + k(1) + k(2) + k(3) + k('−', '-', 'op', 'минус')
-      + k(0, 0, 'z') + k('.', '.', 'z', 'точка') + k('⌫', 'del', 'z', 'стереть') + k('+', '+', 'op z', 'плюс') + (f ? k('→', 'go', 'main z', 'следующая буква') : k('=', 'go', 'main z', 'равно'));
+    $('#pad').innerHTML = k('(', '(', 's') + k(')', ')', 's') + k('<span>x<sup>y</sup></span>', '^', 's', 'степень') + k('Ans', 'ans', 's', 'прошлый ответ')
+      + k('AC', 'ac', 'fn', 'стереть число') + k('−/+', 'neg', 'fn', 'сменить знак') + k('⌫', 'del', 'fn', 'стереть цифру') + k('÷', '/', 'op', 'разделить')
+      + k(7) + k(8) + k(9) + k('×', '*', 'op', 'умножить') + k(4) + k(5) + k(6) + k('−', '-', 'op', 'минус') + k(1) + k(2) + k(3) + k('+', '+', 'op', 'плюс')
+      + k(0, 0, 'w') + k('.', '.', '', 'точка') + (f ? k('→', 'go', 'main', 'следующая буква') : k('=', 'go', 'main', 'равно'));
     $('[data-k=ans]').disabled = !db.ans;
   }
   let rep; const stop = () => { clearTimeout(rep); clearInterval(rep); };
