@@ -3,7 +3,7 @@
   const { list: FORMULAS, byId, solveFor, parse, norm } = window.FIN;
   const $ = s => document.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
   const fx = $('#fx'), res = $('#res'), out = $('#res output'), more = $('#more'), btns = $('#btns');
-  const SHORT = { lump: 'PV / FV', stream: 'Cash flows, NPV', perp: 'Perpetuity', gperp: 'Growing perpetuity', apv: 'Annuity PV', afv: 'Annuity FV', adue: 'Annuity due', gann: 'Growing annuity', pmt: 'Loan payment', save: 'Savings plan', tvm: 'TVM',
+  const SHORT = { lump: 'PV / FV', stream: 'Cash flows, NPV', perp: 'Perpetuity', gperp: 'Growing perpetuity', apv: 'Annuity PV', afv: 'Annuity FV', adue: 'Annuity due', gann: 'Growing annuity', pmt: 'Loan payment', ipay: 'Interest payment', ppay: 'Principal payment', save: 'Savings plan', tvm: 'TVM',
     ear: 'APR → EAR', eqr: 'Rate per period', loan: 'Loan with APR', bal: 'Loan balance', goal: 'Savings goal', real: 'Real rate', term: 'Yield curve PV', cpn: 'Coupon', zero: 'Zero-coupon bond', bond: 'Coupon bond', dbond: 'Price change', spread: 'Credit spread', bzero: 'Bond from zeros',
     st1: 'One-year price', tr: 'Total return', gordon: 'Dividend growth', ddm: 'Dividends by year', ddmg: 'Dividends + growth', two: 'Two growth rates', grow: 'Growth rate g', cut: 'Payout vs growth', payout: 'Total payout' };
   const CATS = [[4, 'Платежи'], [5, 'Ставки'], [6, 'Облигации'], [7, 'Акции']];
