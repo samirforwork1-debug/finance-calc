@@ -165,7 +165,9 @@
   addEventListener('hashchange', route); addEventListener('resize', draw); route();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});
+    const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(g => {
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && g.update().catch(() => {}));
+    }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => had && location.reload());
   }
 })();
