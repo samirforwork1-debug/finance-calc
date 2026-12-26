@@ -1,5 +1,5 @@
 // Сразу отдаём сохранённую копию, а обновление подтягиваем в фоне: работает и без интернета.
-const CACHE = 'fincalc-1';
+const CACHE = 'fincalc-2';
 const FILES = ['./', 'app.css', 'formulas.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('fincalc-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));

@@ -12,7 +12,7 @@
   const AF = (r, N) => fr(one, r) + br(one + mi + fr(one, pw(g1(r), N)));
   const sum = (i, N, body) => `<munderover><mo>∑</mo><mrow><mi>${i}</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>${body}`;
   const S = (a, b) => `<msub><mi>${a}</mi><mi>${b}</mi></msub>`;
-  const terms = list => list.slice(0, 4).join(pl) + (list.length > 4 ? pl + o('…') : '');
+  const terms = list => list.join(pl);
 
   const af = (r, N) => Math.abs(r) < 1e-10 ? N : -Math.expm1(-N * Math.log1p(r)) / r;
   const fva = (r, N) => Math.abs(r) < 1e-10 ? N : Math.expm1(N * Math.log1p(r)) / r;
@@ -133,7 +133,7 @@
       vars: [['P','P','Цена','$',0],['F','FV','Номинал','$',1000],['c','c','Купонная ставка, раз в год','%',6]],
       list: { title: 'YTM бескупонных облигаций', unit: 'Год', cols: [['y','YTM','%']], def: [[3],[3.5],[4]] },
       f: (v, L) => L.reduce((s, c, i) => s + v.F * v.c / pow(c[0], i + 1), 0) + v.F / pow(L[L.length - 1][0], L.length),
-      tex: (v, L) => v('P')+eq+(L ? terms(L.map((c, i) => fr(v.num(v.x.F * v.x.c + (i === L.length - 1 ? v.x.F : 0)), pw(g1(v.num(c[0])), n(i + 1))))) : sum('n', 'N', fr('<mi>CPN</mi>', pw(g1(S('YTM','n')), '<mi>n</mi>')))+pl+fr(v('F'), pw(g1(S('YTM','N')), '<mi>N</mi>'))),
+      tex: (v, L) => v('P')+eq+(L ? terms(L.map((c, i) => fr(v('c')+v.dot+v('F')+(i === L.length - 1 ? pl+v('F') : ''), pw(g1(v.num(c[0])), n(i + 1))))) : sum('n', 'N', fr('<mi>CPN</mi>', pw(g1(S('YTM','n')), '<mi>n</mi>')))+pl+fr(v('F'), pw(g1(S('YTM','N')), '<mi>N</mi>'))),
       extra: (v, L) => { const r = root.FIN.solveFor(root.FIN.byId.bond, { F: v.F, c: v.c, m: 1, T: L.length, P: v.P }, 'y'); return [['Купон', v.F * v.c, '$'], ['YTM этой облигации', r, '%']]; } },
 
     // ── Глава 7
@@ -158,7 +158,7 @@
       vars: [['P0','P_0','Цена сегодня','$',0],['r','r_E','Стоимость капитала','%',9],['g','g','Рост после последнего года','%',4]],
       list: { title: 'Дивиденды', unit: 'Год', cols: [['D','Div','$']], def: [[1],[1.5],[2]] },
       f: (v, L) => L.reduce((s, c, i) => s + c[0] / pow(v.r, i + 1), 0) + perp(L[L.length - 1][0] * (1 + v.g), v.r, v.g) / pow(v.r, L.length),
-      tex: (v, L) => v('P0')+eq+(L ? terms(L.map((c, i) => fr(v.num(c[0]), pw(g1(v('r')), n(i + 1))))) : sum('n', 'N', fr(S('Div','n'), pw(g1(v('r')), '<mi>n</mi>'))))+pl+fr(one, pw(g1(v('r')), L ? n(L.length) : '<mi>N</mi>'))+x+fr(L ? v.num(L[L.length - 1][0] * (1 + v.x.g)) : '<msub><mi>Div</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msub>', v('r')+mi+v('g')), err: 'Стоимость капитала должна быть больше роста g',
+      tex: (v, L) => v('P0')+eq+(L ? terms(L.map((c, i) => fr(v.num(c[0]), pw(g1(v('r')), n(i + 1))))) : sum('n', 'N', fr(S('Div','n'), pw(g1(v('r')), '<mi>n</mi>'))))+pl+fr(one, pw(g1(v('r')), L ? n(L.length) : '<mi>N</mi>'))+x+fr(L ? v.num(L[L.length - 1][0])+x+g1(v('g')) : '<msub><mi>Div</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msub>', v('r')+mi+v('g')), err: 'Стоимость капитала должна быть больше роста g',
       extra: (v, L) => [['Цена в конце последнего года', perp(L[L.length - 1][0] * (1 + v.g), v.r, v.g), '$']] },
     { id: 'two', ch: 7, name: 'Two Growth Rates', hint: 'Быстрый рост без дивидендов, потом выплаты', kw: 'two stage eps payout акция двухстадийная',
       vars: [['P0','P_0','Цена сегодня','$',0],['E','EPS_0','Прибыль на акцию сейчас','$',3],['g1','g_1','Быстрый рост EPS','%',25],['N','N','Год первого дивиденда','n',4],['p','p','Доля выплат с года N','%',50],['r','r_E','Стоимость капитала','%',9],['g','g','Долгосрочный рост','%',4]],

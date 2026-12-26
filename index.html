@@ -18,15 +18,16 @@
 </head>
 <body>
 <div id="app">
-  <nav id="home" aria-label="Формулы">
-    <header class="top">
-      <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
-        <input id="q" type="search" placeholder="Найти формулу" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Найти формулу"></label>
-      <div class="chips" id="cats" role="group" aria-label="Разделы"></div>
-    </header>
-    <div id="list"></div>
-  </nav>
-  <main id="page" tabindex="-1"></main>
+  <main id="screen">
+    <header><h1 id="name"></h1><button id="clear">Очистить</button></header>
+    <div id="fx"></div>
+    <div id="more"></div>
+    <p id="hint"></p>
+    <button id="res" aria-label="Скопировать ответ"><output aria-live="polite"></output></button>
+    <div id="ex"></div>
+  </main>
+  <nav id="pick" aria-label="Формулы"><div id="cats" role="group" aria-label="Разделы"></div><div id="btns"></div></nav>
+  <div id="pad"></div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="formulas.js"></script>
