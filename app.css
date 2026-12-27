@@ -20,6 +20,7 @@ math{font-family:"STIX Two Math","Cambria Math","Noto Sans Math",math;font-size:
 #hint{color:var(--dim);font-size:15px;min-height:24px;margin-top:6px}#hint b{color:var(--ink);font-size:17px;font-weight:600;margin-right:4px}#res small{font-size:.55em;font-weight:500;letter-spacing:0;color:var(--dim);margin-left:6px}
 #res{text-align:left;display:block;min-height:54px;flex:none}
 #res output{display:block;font-size:40px;line-height:1.2;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--acc);overflow-wrap:anywhere}
+body:not(.plainmode) #res:not(.off) output{white-space:nowrap}
 #res.off output{font-size:17px;font-weight:400;letter-spacing:0;color:var(--dim);line-height:1.35;padding-top:6px}
 .plainmode #res{text-align:right}
 .ex{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:15px;font-variant-numeric:tabular-nums}.ex span:first-child{color:var(--dim)}
@@ -38,7 +39,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 .k.s{height:36px;font-size:17px;border-radius:11px;background:none;color:var(--dim)}.k.w{grid-column:span 2}.k.fn{background:var(--key2);font-size:20px}.k.op{background:var(--acc-bg);color:var(--acc)}.k.main{background:var(--acc);color:var(--on)}.k:disabled{opacity:.35}
 .k sup{font-size:.7em;line-height:0}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-90px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:15px;transition:transform .3s var(--ease);pointer-events:none;white-space:nowrap}#toast.on{transform:translate(-50%,0)}
-@media(max-height:700px){.k{height:44px;font-size:24px}.k.s{height:30px}#pad{gap:5px}#btns{grid-template-rows:repeat(2,34px);gap:5px;padding-bottom:6px}#cats button{min-height:30px}#fx{min-height:72px;padding:4px 0}#res output{font-size:32px}header{min-height:32px}}
+@media(max-height:700px){#more{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}#more::-webkit-scrollbar{display:none}#more button{flex:none;white-space:nowrap}.k{height:44px;font-size:24px}.k.s{height:30px}#pad{gap:5px}#btns{grid-template-rows:repeat(2,34px);gap:5px;padding-bottom:6px}#cats button{min-height:30px}#fx{min-height:72px;padding:4px 0}#res output{font-size:32px}header{min-height:32px}}
 @media(min-width:860px){
 #app{display:grid;grid-template:1fr auto/400px 1fr}#pick{grid-row:1/3;border:0;border-right:1px solid var(--line);overflow-y:auto;padding:16px 8px}
 #screen,#pad{width:100%;max-width:680px;margin:0 auto}#pad{padding-bottom:20px}#screen{padding-top:20px}

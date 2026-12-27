@@ -66,7 +66,7 @@
   function draw() {
     document.body.classList.toggle('plainmode', !f); const ex = $('#ex');
     if (!f) {
-      const v = parse(db.plain); last = null; $('#name').textContent = 'Обычный счёт';
+      const v = parse(db.plain); last = null; out.style.fontSize = ''; $('#name').textContent = 'Обычный счёт';
       fx.innerHTML = `<span class="plain">${pretty(db.plain)}<span class="caret">|</span></span>`; fx.scrollLeft = 1e5;
       more.innerHTML = ''; $('#hint').textContent = ''; res.classList.remove('off');
       out.textContent = isFinite(v) && !/^-?[\d.]+$/.test(db.plain) ? '= ' + show(v) : ''; res.value = isFinite(v) ? raw(v) : '';
@@ -88,6 +88,7 @@
     $('#hint').innerHTML = `<b>${html(i.sym)}${cur ? ' = ' + pretty(cur) : ''}</b> ${i.label[0].toLowerCase() + i.label.slice(1)}${i.unit !== '%' ? '' : isFinite(pv) ? `, это ${show(pv, '%')}` : ', 8% пишите как 0.08'}`;
     res.classList.toggle('off', !last);
     if (last) { out.innerHTML = html(V(r.k).sym) + ' = ' + (last.u === '%' ? `${minus(N6.format(r.r))} <small>${show(r.r, '%')}</small>` : show(r.r, last.u)); res.value = raw(+r.r.toFixed(last.u === '%' ? 8 : 6)); } else { out.innerHTML = r.msg; res.value = ''; }
+    out.style.fontSize = ''; if (last && out.scrollWidth > out.clientWidth) out.style.fontSize = Math.max(18, Math.floor(parseFloat(getComputedStyle(out).fontSize) * out.clientWidth / out.scrollWidth)) + 'px';
     const open = ex.querySelector('details[open]');
     ex.innerHTML = last && f.extra ? f.extra(r.x, r.L).filter(e => e[2] === 't' || isFinite(e[1])).map(e => `<div class="ex"><span>${e[0]}</span><span>${show(e[1], e[2])}</span></div>`).join('') : '';
     if (last && f.table) {
